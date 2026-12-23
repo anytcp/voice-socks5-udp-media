@@ -5528,3 +5528,6 @@ privacy-auto-encrypt-on-tooltip = 此聊天中的所有消息都会加密。点�
 privacy-auto-encrypt-off-tooltip = 加密此聊天中的所有消息
 privacy-auto-encrypt-switch = 加密在此发送的每条消息
 privacy-auto-encrypt-switch-description = 消息框上的锁会一直亮着，直到你关闭它：发送时自动加密。
+composer-placeholder-encrypted = 发给 { $names } 的加密消息 (age)
+privacy-banner-encrypted = 已加密 · 收件人 { $names }
+privacy-banner-configure = 设置

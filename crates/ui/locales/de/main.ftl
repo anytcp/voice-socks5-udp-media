@@ -5519,3 +5519,6 @@ privacy-auto-encrypt-on-tooltip = Alle Nachrichten in diesem Chat werden verschl
 privacy-auto-encrypt-off-tooltip = Alle Nachrichten in diesem Chat verschlüsseln
 privacy-auto-encrypt-switch = Jede hier gesendete Nachricht verschlüsseln
 privacy-auto-encrypt-switch-description = Das Schloss im Eingabefeld bleibt an, bis du es ausschaltest: Nachrichten werden beim Senden verschlüsselt.
+composer-placeholder-encrypted = Verschlüsselte Nachricht an { $names } (age)
+privacy-banner-encrypted = Verschlüsselt · an { $names }
+privacy-banner-configure = Einrichten

@@ -5498,3 +5498,6 @@ privacy-auto-encrypt-on-tooltip = このチャットの全メッセージを暗�
 privacy-auto-encrypt-off-tooltip = このチャットの全メッセージを暗号化
 privacy-auto-encrypt-switch = ここで送るすべてのメッセージを暗号化
 privacy-auto-encrypt-switch-description = メッセージ欄の鍵はオフにするまで点いたままで、送信時に暗号化されます。
+composer-placeholder-encrypted = { $names } 宛ての暗号化メッセージ (age)
+privacy-banner-encrypted = 暗号化 · 宛先 { $names }
+privacy-banner-configure = 設定

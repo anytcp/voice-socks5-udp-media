@@ -5519,3 +5519,6 @@ privacy-auto-encrypt-on-tooltip = Todas as mensagens desta conversa são criptog
 privacy-auto-encrypt-off-tooltip = Criptografar todas as mensagens desta conversa
 privacy-auto-encrypt-switch = Criptografar todas as mensagens enviadas aqui
 privacy-auto-encrypt-switch-description = O cadeado na caixa de mensagem fica ligado até você desligá-lo: a mensagem é criptografada no envio.
+composer-placeholder-encrypted = Mensagem criptografada para { $names } (age)
+privacy-banner-encrypted = Criptografado · para { $names }
+privacy-banner-configure = Configurar

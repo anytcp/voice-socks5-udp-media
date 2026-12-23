@@ -5572,3 +5572,6 @@ privacy-auto-encrypt-on-tooltip = Mọi tin nhắn trong cuộc trò chuyện n�
 privacy-auto-encrypt-off-tooltip = Mã hóa mọi tin nhắn trong cuộc trò chuyện này
 privacy-auto-encrypt-switch = Mã hóa mọi tin nhắn gửi ở đây
 privacy-auto-encrypt-switch-description = Ổ khóa trong ô tin nhắn luôn bật cho đến khi bạn tắt: tin nhắn được mã hóa ngay khi gửi.
+composer-placeholder-encrypted = Tin nhắn mã hóa gửi { $names } (age)
+privacy-banner-encrypted = Đã mã hóa · gửi { $names }
+privacy-banner-configure = Thiết lập

@@ -4583,22 +4583,27 @@ impl MessagingUi {
 					.chords(model::KeybindAction::SendMessage)
 					.any(|chord| crate::keybinds::pressed_exact(i, chord))
 			});
-		let placeholder = state.channel(channel).map_or_else(
-			|| crate::i18n::translate("composer-placeholder"),
-			|c| {
-				if c.guild.is_some() {
-					crate::i18n::translate_args(
-						"composer-placeholder-channel",
-						&[("channel", &c.name)],
-					)
-				} else {
-					crate::i18n::translate_args(
-						"composer-placeholder-direct",
-						&[("name", state.conversation_name(c))],
-					)
-				}
-			},
-		);
+		let placeholder = if !editing_here && self.privacy.auto_encrypts(channel) {
+			let names = self.privacy.recipient_names(channel).join(", ");
+			crate::i18n::translate_args("composer-placeholder-encrypted", &[("names", &names)])
+		} else {
+			state.channel(channel).map_or_else(
+				|| crate::i18n::translate("composer-placeholder"),
+				|c| {
+					if c.guild.is_some() {
+						crate::i18n::translate_args(
+							"composer-placeholder-channel",
+							&[("channel", &c.name)],
+						)
+					} else {
+						crate::i18n::translate_args(
+							"composer-placeholder-direct",
+							&[("name", state.conversation_name(c))],
+						)
+					}
+				},
+			)
+		};
 		let can_attach = !editing_here
 			&& self.slash_commands.active.is_none()
 			&& state.can_attach(channel)
@@ -4640,6 +4645,9 @@ impl MessagingUi {
                 );
                 if !editing_here && (self.attachment.is_some() || self.attachment_loading > 0) {
                     self.attachment_tray(ui, state, state.can_send(channel), upload_limit);
+                }
+                if !editing_here && self.privacy.auto_encrypts(channel) {
+                    self.privacy.banner(ui, channel);
                 }
                 // Tall drafts stack the actions in bottom-aligned columns so the text keeps the
                 // width. Last pass's visible draft height decides.

@@ -5519,3 +5519,6 @@ privacy-auto-encrypt-on-tooltip = Tutti i messaggi di questa chat vengono cifrat
 privacy-auto-encrypt-off-tooltip = Cifra tutti i messaggi di questa chat
 privacy-auto-encrypt-switch = Cifra ogni messaggio inviato qui
 privacy-auto-encrypt-switch-description = Il lucchetto nel campo messaggio resta attivo finché non lo spegni: il messaggio viene cifrato all'invio.
+composer-placeholder-encrypted = Messaggio cifrato per { $names } (age)
+privacy-banner-encrypted = Cifrato · per { $names }
+privacy-banner-configure = Configura

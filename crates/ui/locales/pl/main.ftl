@@ -5540,3 +5540,6 @@ privacy-auto-encrypt-on-tooltip = Wszystkie wiadomości na tym czacie są szyfro
 privacy-auto-encrypt-off-tooltip = Szyfruj wszystkie wiadomości na tym czacie
 privacy-auto-encrypt-switch = Szyfruj każdą wiadomość wysyłaną tutaj
 privacy-auto-encrypt-switch-description = Zamek w polu wiadomości zostaje włączony, dopóki go nie wyłączysz: wiadomość jest szyfrowana przy wysłaniu.
+composer-placeholder-encrypted = Zaszyfrowana wiadomość do { $names } (age)
+privacy-banner-encrypted = Szyfrowane · do { $names }
+privacy-banner-configure = Ustaw

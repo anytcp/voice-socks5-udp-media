@@ -5497,3 +5497,6 @@ privacy-auto-encrypt-on-tooltip = Bu sohbetteki tüm mesajlar şifreleniyor. Dü
 privacy-auto-encrypt-off-tooltip = Bu sohbetteki tüm mesajları şifrele
 privacy-auto-encrypt-switch = Buraya gönderilen her mesajı şifrele
 privacy-auto-encrypt-switch-description = Mesaj kutusundaki kilit, sen kapatana kadar açık kalır: mesaj gönderilirken şifrelenir.
+composer-placeholder-encrypted = { $names } için şifreli mesaj (age)
+privacy-banner-encrypted = Şifreli · { $names }
+privacy-banner-configure = Yapılandır

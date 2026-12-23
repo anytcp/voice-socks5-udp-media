@@ -5544,3 +5544,6 @@ privacy-auto-encrypt-on-tooltip = Všechny zprávy v tomto chatu se šifrují. K
 privacy-auto-encrypt-off-tooltip = Šifrovat všechny zprávy v tomto chatu
 privacy-auto-encrypt-switch = Šifrovat každou zde odeslanou zprávu
 privacy-auto-encrypt-switch-description = Zámek v poli zprávy zůstane zapnutý, dokud ho nevypneš, takže se zpráva zašifruje při odeslání.
+composer-placeholder-encrypted = Šifrovaná zpráva pro { $names } (age)
+privacy-banner-encrypted = Šifrováno · pro { $names }
+privacy-banner-configure = Nastavit

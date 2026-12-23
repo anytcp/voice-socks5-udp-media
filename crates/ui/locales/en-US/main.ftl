@@ -5592,3 +5592,6 @@ privacy-auto-encrypt-on-tooltip = Encrypting every message in this chat. Click t
 privacy-auto-encrypt-off-tooltip = Encrypt every message in this chat
 privacy-auto-encrypt-switch = Encrypt every message sent here
 privacy-auto-encrypt-switch-description = The lock in the message box stays on until you turn it off, so a message is encrypted as you send it.
+composer-placeholder-encrypted = Encrypted message to { $names } (age)
+privacy-banner-encrypted = Encrypted · to { $names }
+privacy-banner-configure = Configure

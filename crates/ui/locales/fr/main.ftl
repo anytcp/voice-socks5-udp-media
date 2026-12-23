@@ -5519,3 +5519,6 @@ privacy-auto-encrypt-on-tooltip = Tous les messages de cette discussion sont chi
 privacy-auto-encrypt-off-tooltip = Chiffrer tous les messages de cette discussion
 privacy-auto-encrypt-switch = Chiffrer chaque message envoyé ici
 privacy-auto-encrypt-switch-description = Le cadenas du champ de message reste actif jusqu'à ce que vous l'éteigniez : le message est chiffré à l'envoi.
+composer-placeholder-encrypted = Message chiffré pour { $names } (age)
+privacy-banner-encrypted = Chiffré · pour { $names }
+privacy-banner-configure = Configurer

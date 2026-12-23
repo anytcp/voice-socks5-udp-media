@@ -247,6 +247,42 @@ impl Privacy {
 		self.status.clone()
 	}
 
+	/// The names this chat's messages are encrypted to, in binding order.
+	pub fn recipient_names(&self, channel: model::Id) -> Vec<String> {
+		self.state
+			.recipients(channel.0)
+			.into_iter()
+			.map(|contact| contact.name.clone())
+			.collect()
+	}
+
+	/// The strip above the composer while a chat is in automatic mode: what the next message
+	/// will be encrypted to, and a way into the picker.
+	pub fn banner(&mut self, ui: &mut egui::Ui, channel: model::Id) {
+		let names = self.recipient_names(channel).join(", ");
+		let colors = design::palette(ui);
+		ui.horizontal(|ui| {
+			icons::inline(ui, icons::Icon::Lock, 14.0, colors.accent);
+			ui.label(
+				design::medium(
+					ui,
+					crate::i18n::translate_args("privacy-banner-encrypted", &[("names", &names)]),
+					12.0,
+				)
+				.color(colors.accent),
+			);
+			if design::button(
+				ui,
+				&i18n::translate("privacy-banner-configure"),
+				design::ButtonKind::Neutral,
+			)
+			.clicked()
+			{
+				self.dialog_channel = Some(channel);
+			}
+		});
+	}
+
 	/// The encrypt dialog for `self.dialog_channel`. Returns the channel whose draft was
 	/// replaced by an armoured age block and is ready to send.
 	pub fn encrypt_dialog(&mut self, ctx: &egui::Context, state: &mut State) -> Option<model::Id> {

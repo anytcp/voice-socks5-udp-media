@@ -5561,3 +5561,6 @@ privacy-auto-encrypt-on-tooltip = Все сообщения в этом чате
 privacy-auto-encrypt-off-tooltip = Шифровать все сообщения в этом чате
 privacy-auto-encrypt-switch = Шифровать все отправляемые здесь сообщения
 privacy-auto-encrypt-switch-description = Замок в поле ввода остаётся включённым, пока ты его не выключишь: сообщение шифруется прямо при отправке.
+composer-placeholder-encrypted = Зашифрованное сообщение для { $names } (age)
+privacy-banner-encrypted = Шифруется · для { $names }
+privacy-banner-configure = Настроить

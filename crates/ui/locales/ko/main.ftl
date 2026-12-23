@@ -5536,3 +5536,6 @@ privacy-auto-encrypt-on-tooltip = 이 채팅의 모든 메시지를 암호화합
 privacy-auto-encrypt-off-tooltip = 이 채팅의 모든 메시지 암호화
 privacy-auto-encrypt-switch = 여기서 보내는 모든 메시지 암호화
 privacy-auto-encrypt-switch-description = 메시지 입력창의 자물쇠는 끌 때까지 켜져 있어, 보낼 때 암호화됩니다.
+composer-placeholder-encrypted = { $names }에게 보내는 암호화 메시지 (age)
+privacy-banner-encrypted = 암호화됨 · 대상 { $names }
+privacy-banner-configure = 설정
