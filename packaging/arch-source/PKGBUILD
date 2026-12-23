@@ -1,0 +1,100 @@
+# Maintainer: anytcp <anytcp@localhost>
+# Source build of Serein (fork with age message encryption and per-account device profiles).
+#
+#   makepkg -si
+#
+# The branch and fork are pinned in `source`. To build the local checkout instead, replace
+# `source` with the commented line and run `makepkg -si` from a directory outside the tree.
+pkgname=serein-privacy-git
+pkgver=1.0.0pre.r0.g0000000
+pkgrel=1
+pkgdesc='Unofficial native Discord client with age message encryption and per-account device profiles'
+arch=('x86_64' 'aarch64')
+url='https://github.com/anytcp/voice-socks5-udp-media'
+license=('MIT' 'Apache-2.0')
+provides=('serein')
+conflicts=('serein' 'serein-bin' 'serein-git')
+options=('!debug')
+depends=(
+  'alsa-lib'
+  'dbus'
+  'fontconfig'
+  'gst-plugin-pipewire'
+  'gst-plugins-base-libs'
+  'gst-plugins-good'
+  'gstreamer'
+  'gtk4'
+  'libglvnd'
+  'libpulse'
+  'libx11'
+  'libxcursor'
+  'libxi'
+  'libxkbcommon'
+  'libxkbcommon-x11'
+  'libxrandr'
+  'vulkan-icd-loader'
+  'wayland'
+  'webkitgtk-6.0'
+  'xdg-desktop-portal'
+)
+makedepends=(
+  'clang'          # bindgen for BoringSSL
+  'cmake'          # BoringSSL build
+  'desktop-file-utils'
+  'git'
+  'pkgconf'
+  'python'         # xtask and the build's helper scripts
+  'rustup'         # rust-toolchain.toml pins 1.100.1; Arch's rust may be older
+)
+optdepends=(
+  'gnome-keyring: OS keyring for saved logins (any Secret Service provider works)'
+  'gst-plugins-bad: hardware screen encoding'
+  'gst-libav: inline video'
+)
+source=("$pkgname::git+https://github.com/anytcp/voice-socks5-udp-media.git#branch=feat/age-privacy-fingerprint")
+# Local checkout instead of the fork:
+# source=("$pkgname::git+file://$HOME/work/vsm#branch=feat/age-privacy-fingerprint")
+sha256sums=('SKIP')
+
+pkgver() {
+  cd "$srcdir/$pkgname"
+  printf '1.0.0pre.r%s.g%s' "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+prepare() {
+  # rustup honours rust-toolchain.toml (1.100.1) and downloads it on first use.
+  cd "$srcdir/$pkgname"
+  if command -v rustup >/dev/null 2>&1; then
+    rustup toolchain install "$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml)" --profile minimal
+  fi
+}
+
+build() {
+  cd "$srcdir/$pkgname"
+  export CARGO_INCREMENTAL=0
+  # The repository's release profile uses fat LTO and one codegen unit; thin LTO keeps the
+  # build within reach of a laptop while leaving the binary small.
+  export CARGO_PROFILE_RELEASE_LTO=thin
+  export CARGO_PROFILE_RELEASE_CODEGEN_UNITS=4
+  cargo build --locked --release -p serein
+}
+
+package() {
+  cd "$srcdir/$pkgname"
+  install -Dm755 target/release/serein "$pkgdir/usr/bin/serein"
+  install -Dm644 packaging/linux/serein.desktop \
+    "$pkgdir/usr/share/applications/cz.viceverse.serein.desktop"
+  cp -a packaging/linux/hicolor "$pkgdir/usr/share/icons/hicolor"
+  find "$pkgdir/usr/share/icons/hicolor" -type d -exec chmod 755 {} +
+  find "$pkgdir/usr/share/icons/hicolor" -type f -exec chmod 644 {} +
+
+  install -d "$pkgdir/usr/share/doc/serein"
+  install -m644 README.md LICENSE-MIT LICENSE-APACHE THIRD_PARTY_NOTICES.md \
+    "$pkgdir/usr/share/doc/serein/"
+  cp -a assets/licenses "$pkgdir/usr/share/doc/serein/licenses"
+  find "$pkgdir/usr/share/doc/serein" -type d -exec chmod 755 {} +
+  find "$pkgdir/usr/share/doc/serein" -type f -exec chmod 644 {} +
+  install -Dm644 README.md "$pkgdir/usr/share/licenses/$pkgname/README.md"
+  install -Dm644 LICENSE-MIT "$pkgdir/usr/share/licenses/$pkgname/LICENSE-MIT"
+  install -Dm644 LICENSE-APACHE "$pkgdir/usr/share/licenses/$pkgname/LICENSE-APACHE"
+}
