@@ -5494,3 +5494,7 @@ privacy-status-invalid-recipient = 有効な age1… 鍵ではありません。
 privacy-status-too-long = 暗号文が1件のメッセージに収まりません。文を短くしてください。
 privacy-status-name-and-key = 名前と age1… 鍵を入力してください。
 privacy-status-contacts-full = 連絡先の上限に達しました。
+privacy-auto-encrypt-on-tooltip = このチャットの全メッセージを暗号化しています。クリックで平文に戻す。
+privacy-auto-encrypt-off-tooltip = このチャットの全メッセージを暗号化
+privacy-auto-encrypt-switch = ここで送るすべてのメッセージを暗号化
+privacy-auto-encrypt-switch-description = メッセージ欄の鍵はオフにするまで点いたままで、送信時に暗号化されます。

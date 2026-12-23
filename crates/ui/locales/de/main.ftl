@@ -5515,3 +5515,7 @@ privacy-status-invalid-recipient = Das ist kein gültiger age1…-Schlüssel.
 privacy-status-too-long = Die verschlüsselte Nachricht ist zu lang für eine Nachricht. Kürze den Text.
 privacy-status-name-and-key = Gib einen Namen und einen age1…-Schlüssel ein.
 privacy-status-contacts-full = Die Kontaktliste ist voll.
+privacy-auto-encrypt-on-tooltip = Alle Nachrichten in diesem Chat werden verschlüsselt. Klicken für Klartext.
+privacy-auto-encrypt-off-tooltip = Alle Nachrichten in diesem Chat verschlüsseln
+privacy-auto-encrypt-switch = Jede hier gesendete Nachricht verschlüsseln
+privacy-auto-encrypt-switch-description = Das Schloss im Eingabefeld bleibt an, bis du es ausschaltest: Nachrichten werden beim Senden verschlüsselt.

@@ -5532,3 +5532,7 @@ privacy-status-invalid-recipient = 올바른 age1… 키가 아닙니다.
 privacy-status-too-long = 암호화된 메시지가 한 메시지에 담기기에 너무 깁니다. 내용을 줄이세요.
 privacy-status-name-and-key = 이름과 age1… 키를 입력하세요.
 privacy-status-contacts-full = 연락처 목록이 가득 찼습니다.
+privacy-auto-encrypt-on-tooltip = 이 채팅의 모든 메시지를 암호화합니다. 클릭하면 일반 전송으로 돌아갑니다.
+privacy-auto-encrypt-off-tooltip = 이 채팅의 모든 메시지 암호화
+privacy-auto-encrypt-switch = 여기서 보내는 모든 메시지 암호화
+privacy-auto-encrypt-switch-description = 메시지 입력창의 자물쇠는 끌 때까지 켜져 있어, 보낼 때 암호화됩니다.

@@ -5540,3 +5540,7 @@ privacy-status-invalid-recipient = Toto není platný klíč age1….
 privacy-status-too-long = Zašifrovaná zpráva je pro jednu zprávu příliš dlouhá. Zkraťte text.
 privacy-status-name-and-key = Zadejte jméno a klíč age1….
 privacy-status-contacts-full = Seznam kontaktů je plný.
+privacy-auto-encrypt-on-tooltip = Všechny zprávy v tomto chatu se šifrují. Klikni pro odesílání naplno.
+privacy-auto-encrypt-off-tooltip = Šifrovat všechny zprávy v tomto chatu
+privacy-auto-encrypt-switch = Šifrovat každou zde odeslanou zprávu
+privacy-auto-encrypt-switch-description = Zámek v poli zprávy zůstane zapnutý, dokud ho nevypneš, takže se zpráva zašifruje při odeslání.

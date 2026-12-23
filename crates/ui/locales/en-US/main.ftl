@@ -5588,3 +5588,7 @@ privacy-status-invalid-recipient = That is not a valid age1… key.
 privacy-status-too-long = The encrypted message is too long for one message. Shorten the text.
 privacy-status-name-and-key = Enter a name and an age1… key.
 privacy-status-contacts-full = The contact list is full.
+privacy-auto-encrypt-on-tooltip = Encrypting every message in this chat. Click to send plain again.
+privacy-auto-encrypt-off-tooltip = Encrypt every message in this chat
+privacy-auto-encrypt-switch = Encrypt every message sent here
+privacy-auto-encrypt-switch-description = The lock in the message box stays on until you turn it off, so a message is encrypted as you send it.

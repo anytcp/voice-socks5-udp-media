@@ -3,7 +3,7 @@
 //! The age identity and the contacts a chat is encrypted to are account-scoped and never leave
 //! the local store as anything but this structure. Nothing here performs cryptography: the
 //! format lives in the `age` crate and the callers hold the active identity in memory.
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// Longest contact name, in characters.
 pub const MAX_NAME: usize = 48;
@@ -44,6 +44,9 @@ pub struct AgeState {
 	pub contacts: Vec<AgeContact>,
 	/// Chat ID → contact names, so reopening a chat picks the same recipients again.
 	pub bindings: BTreeMap<u64, Vec<String>>,
+	/// Chats whose every outgoing message is encrypted without asking: the lock button in the
+	/// composer is on. Only chats that still have recipients bound.
+	pub auto: BTreeSet<u64>,
 }
 
 impl AgeState {
@@ -61,6 +64,35 @@ impl AgeState {
 			&& self.bindings.values().all(|names| {
 				names.len() <= MAX_BOUND && names.iter().all(|name| self.contact(name).is_some())
 			})
+			&& self.auto.len() <= MAX_BINDINGS
+			&& self.auto.iter().all(|channel| {
+				self.bindings
+					.get(channel)
+					.is_some_and(|names| !names.is_empty())
+			})
+	}
+
+	/// Whether every message sent in `channel` is encrypted without asking.
+	pub fn auto_encrypts(&self, channel: u64) -> bool {
+		self.auto.contains(&channel)
+	}
+
+	/// Turns automatic encryption for `channel` on or off. Turning it on needs at least one
+	/// contact bound to the chat, otherwise every send would fail with nothing to encrypt to.
+	pub fn set_auto(&mut self, channel: u64, on: bool) -> bool {
+		if !on {
+			self.auto.remove(&channel);
+			return true;
+		}
+		if self
+			.bindings
+			.get(&channel)
+			.is_none_or(|names| names.is_empty())
+		{
+			return false;
+		}
+		self.auto.insert(channel);
+		true
 	}
 
 	pub fn contact(&self, name: &str) -> Option<&AgeContact> {
@@ -107,6 +139,8 @@ impl AgeState {
 			names.retain(|bound| bound != name);
 		}
 		self.bindings.retain(|_, names| !names.is_empty());
+		self.auto
+			.retain(|channel| self.bindings.contains_key(channel));
 		true
 	}
 
@@ -139,6 +173,7 @@ impl AgeState {
 		}
 		if names.is_empty() {
 			self.bindings.remove(&channel);
+			self.auto.remove(&channel);
 		}
 		true
 	}
@@ -243,8 +278,14 @@ mod tests {
 		assert_eq!(state.recipients(7)[0].recipient, "age1alice2");
 		// An unknown name is never bound, and a deleted contact loses its bindings.
 		assert!(!state.bind(7, "carol"));
+		// Automatic encryption needs a bound contact, and follows the bindings out.
+		assert!(state.set_auto(7, false));
+		assert!(state.set_auto(7, true));
+		assert!(state.auto_encrypts(7));
+		assert!(!state.set_auto(99, true));
 		assert!(state.remove_contact("alice"));
 		assert!(state.bindings.is_empty());
+		assert!(!state.auto_encrypts(7));
 		assert!(state.is_valid());
 		// A binding naming a missing contact is not valid state.
 		state.bindings.insert(7, vec!["ghost".into()]);

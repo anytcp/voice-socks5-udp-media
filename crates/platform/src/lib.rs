@@ -428,7 +428,12 @@ fn credential_store() -> Result<(), CredentialError> {
 		return Err(error);
 	}
 	let store = zbus_secret_service_keyring_store::Store::new().or_else(|_| {
-		activate_kwallet();
+		// Outside a Plasma session nothing unlocks a wallet at login, so starting KWallet here
+		// would only raise a wallet password prompt the session cannot answer. Without its
+		// daemon the system has no store, which is the documented plain-file fallback.
+		if kde_session() {
+			activate_kwallet();
+		}
 		zbus_secret_service_keyring_store::Store::new()
 	});
 	match store {
@@ -450,11 +455,15 @@ fn credential_store() -> Result<(), CredentialError> {
 #[cfg(target_os = "linux")]
 fn secret_service_absence() -> CredentialError {
 	use zbus::names::WellKnownName;
-	const STORES: [&str; 3] = [
+	const GENERIC: [&str; 1] = ["org.freedesktop.secrets"];
+	const KDE: [&str; 3] = [
 		"org.freedesktop.secrets",
 		"org.kde.kwalletd6",
 		"org.kde.kwalletd5",
 	];
+	// An activatable KWallet counts as a store only where a session unlocks it; elsewhere it
+	// is exactly the absence that lets a saved login use the private fallback file.
+	let stores: &[&str] = if kde_session() { &KDE } else { &GENERIC };
 	// Resolve the session bus as zbus does; only a missing socket proves there is none.
 	if std::env::var("DBUS_SESSION_BUS_ADDRESS").is_err() {
 		let runtime = std::env::var("XDG_RUNTIME_DIR")
@@ -476,7 +485,7 @@ fn secret_service_absence() -> CredentialError {
 	let Ok(activatable) = bus.list_activatable_names() else {
 		return CredentialError::Unavailable;
 	};
-	let present = STORES.into_iter().any(|store| {
+	let present = stores.iter().copied().any(|store| {
 		activatable.iter().any(|name| name.as_str() == store)
 			|| bus
 				.name_has_owner(WellKnownName::from_static_str_unchecked(store).into())
@@ -496,6 +505,28 @@ fn effective_uid() -> u32 {
 	}
 	// SAFETY: POSIX geteuid takes no arguments and always returns the effective user ID.
 	unsafe { geteuid() }
+}
+/// Whether the desktop session is KDE's, the only place KWallet is started and unlocked by
+/// the login itself. `XDG_CURRENT_DESKTOP` is a colon-separated list, such as `KDE` or `KDE:plasma`.
+#[cfg(target_os = "linux")]
+fn desktop_is_kde(values: impl IntoIterator<Item = String>) -> bool {
+	values.into_iter().any(|value| {
+		value.split(':').any(|part| {
+			part.eq_ignore_ascii_case("kde") || part.to_ascii_lowercase().contains("plasma")
+		})
+	})
+}
+#[cfg(target_os = "linux")]
+fn kde_session() -> bool {
+	desktop_is_kde(
+		[
+			"XDG_CURRENT_DESKTOP",
+			"XDG_SESSION_DESKTOP",
+			"DESKTOP_SESSION",
+		]
+		.iter()
+		.filter_map(|name| std::env::var(name).ok()),
+	)
 }
 /// KWallet serves the Secret Service API but, unlike GNOME Keyring, often is not D-Bus
 /// activatable under that name, so outside a Plasma session nothing starts it. Start the
@@ -647,6 +678,20 @@ mod tests {
 		#[cfg(not(feature = "development-data"))]
 		assert_eq!(ACCOUNT, "discord-session");
 		assert_eq!(account_entry(model::Id(7)), format!("{ACCOUNT}.7"));
+	}
+	/// A KWallet daemon counts as a credential store only inside a KDE session: elsewhere it is
+	/// started by nobody, and starting it raises a wallet prompt the session cannot answer.
+	#[cfg(target_os = "linux")]
+	#[test]
+	fn only_a_kde_session_counts_kwallet_as_a_store() {
+		let kde = |values: &[&str]| desktop_is_kde(values.iter().map(|value| (*value).to_owned()));
+		assert!(kde(&["KDE"]));
+		assert!(kde(&["KDE:plasma"]));
+		assert!(kde(&["GNOME", "plasma-wayland"]));
+		assert!(!kde(&["Hyprland"]));
+		assert!(!kde(&["GNOME"]));
+		assert!(!kde(&["sway", "wlroots"]));
+		assert!(!kde(&[]));
 	}
 	#[test]
 	fn plain_file_fallback_is_only_for_systems_without_a_keyring() {

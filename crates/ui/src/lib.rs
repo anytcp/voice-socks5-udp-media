@@ -3837,6 +3837,15 @@ impl MessagingUi {
 		if self.upload_busy || self.image_share_requested.is_some() || !state.can_send(channel) {
 			return;
 		}
+		// A chat with the lock on encrypts every outgoing message here, before anything is
+		// sent. A failure stops the send: the plaintext is never sent in its place.
+		if !self.privacy.seal_outgoing(state, channel) {
+			let status = self.privacy.status();
+			if !status.is_empty() {
+				self.toasts.push(design::Level::Error, status);
+			}
+			return;
+		}
 		let draft = state.drafts.get(&channel).map_or("", String::as_str);
 		if self.selected_files().is_empty()
 			&& let Some(assets) = model::ImageShare::markdown_only(draft)
@@ -4736,8 +4745,7 @@ impl MessagingUi {
                             .inner;
                         let send = enter || send_button.clicked();
                         if !editing_here {
-                            let draft = state.drafts.get(&channel).map_or("", String::as_str).to_owned();
-                            self.privacy.composer_button(ui, channel, &draft, can_send);
+                            self.privacy.composer_button(ui, channel, can_send);
                         }
                         if count_before + 200 >= max_content {
                             ui.label(

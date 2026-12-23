@@ -5568,3 +5568,7 @@ privacy-status-invalid-recipient = Đây không phải khóa age1… hợp lệ.
 privacy-status-too-long = Tin nhắn mã hóa quá dài cho một tin. Hãy rút ngắn nội dung.
 privacy-status-name-and-key = Nhập tên và khóa age1….
 privacy-status-contacts-full = Danh bạ đã đầy.
+privacy-auto-encrypt-on-tooltip = Mọi tin nhắn trong cuộc trò chuyện này đều được mã hóa. Nhấn để gửi thường lại.
+privacy-auto-encrypt-off-tooltip = Mã hóa mọi tin nhắn trong cuộc trò chuyện này
+privacy-auto-encrypt-switch = Mã hóa mọi tin nhắn gửi ở đây
+privacy-auto-encrypt-switch-description = Ổ khóa trong ô tin nhắn luôn bật cho đến khi bạn tắt: tin nhắn được mã hóa ngay khi gửi.

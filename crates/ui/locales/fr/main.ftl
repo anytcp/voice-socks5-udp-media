@@ -5515,3 +5515,7 @@ privacy-status-invalid-recipient = Ce n'est pas une clé age1… valide.
 privacy-status-too-long = Le message chiffré est trop long pour un seul message. Raccourcissez le texte.
 privacy-status-name-and-key = Saisissez un nom et une clé age1….
 privacy-status-contacts-full = La liste de contacts est pleine.
+privacy-auto-encrypt-on-tooltip = Tous les messages de cette discussion sont chiffrés. Cliquez pour revenir au clair.
+privacy-auto-encrypt-off-tooltip = Chiffrer tous les messages de cette discussion
+privacy-auto-encrypt-switch = Chiffrer chaque message envoyé ici
+privacy-auto-encrypt-switch-description = Le cadenas du champ de message reste actif jusqu'à ce que vous l'éteigniez : le message est chiffré à l'envoi.

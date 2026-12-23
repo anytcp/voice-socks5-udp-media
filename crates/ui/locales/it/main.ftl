@@ -5515,3 +5515,7 @@ privacy-status-invalid-recipient = Non è una chiave age1… valida.
 privacy-status-too-long = Il messaggio cifrato è troppo lungo per un solo messaggio. Accorcia il testo.
 privacy-status-name-and-key = Inserisci un nome e una chiave age1….
 privacy-status-contacts-full = La lista dei contatti è piena.
+privacy-auto-encrypt-on-tooltip = Tutti i messaggi di questa chat vengono cifrati. Clicca per tornare in chiaro.
+privacy-auto-encrypt-off-tooltip = Cifra tutti i messaggi di questa chat
+privacy-auto-encrypt-switch = Cifra ogni messaggio inviato qui
+privacy-auto-encrypt-switch-description = Il lucchetto nel campo messaggio resta attivo finché non lo spegni: il messaggio viene cifrato all'invio.

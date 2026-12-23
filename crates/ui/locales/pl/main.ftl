@@ -5536,3 +5536,7 @@ privacy-status-invalid-recipient = To nie jest prawidłowy klucz age1….
 privacy-status-too-long = Zaszyfrowana wiadomość jest za długa jak na jedną. Skróć tekst.
 privacy-status-name-and-key = Podaj nazwę i klucz age1….
 privacy-status-contacts-full = Lista kontaktów jest pełna.
+privacy-auto-encrypt-on-tooltip = Wszystkie wiadomości na tym czacie są szyfrowane. Kliknij, by wrócić do jawnych.
+privacy-auto-encrypt-off-tooltip = Szyfruj wszystkie wiadomości na tym czacie
+privacy-auto-encrypt-switch = Szyfruj każdą wiadomość wysyłaną tutaj
+privacy-auto-encrypt-switch-description = Zamek w polu wiadomości zostaje włączony, dopóki go nie wyłączysz: wiadomość jest szyfrowana przy wysłaniu.

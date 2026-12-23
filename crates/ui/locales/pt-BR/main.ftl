@@ -5515,3 +5515,7 @@ privacy-status-invalid-recipient = Essa não é uma chave age1… válida.
 privacy-status-too-long = A mensagem criptografada é longa demais para uma só. Encurte o texto.
 privacy-status-name-and-key = Informe um nome e uma chave age1….
 privacy-status-contacts-full = A lista de contatos está cheia.
+privacy-auto-encrypt-on-tooltip = Todas as mensagens desta conversa são criptografadas. Clique para voltar ao texto simples.
+privacy-auto-encrypt-off-tooltip = Criptografar todas as mensagens desta conversa
+privacy-auto-encrypt-switch = Criptografar todas as mensagens enviadas aqui
+privacy-auto-encrypt-switch-description = O cadeado na caixa de mensagem fica ligado até você desligá-lo: a mensagem é criptografada no envio.

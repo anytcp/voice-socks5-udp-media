@@ -5557,3 +5557,7 @@ privacy-status-invalid-recipient = Это не корректный ключ age
 privacy-status-too-long = Зашифрованное сообщение не помещается в одно. Сократите текст.
 privacy-status-name-and-key = Введите имя и ключ age1….
 privacy-status-contacts-full = Список контактов заполнен.
+privacy-auto-encrypt-on-tooltip = Все сообщения в этом чате шифруются. Нажми, чтобы снова отправлять открыто.
+privacy-auto-encrypt-off-tooltip = Шифровать все сообщения в этом чате
+privacy-auto-encrypt-switch = Шифровать все отправляемые здесь сообщения
+privacy-auto-encrypt-switch-description = Замок в поле ввода остаётся включённым, пока ты его не выключишь: сообщение шифруется прямо при отправке.

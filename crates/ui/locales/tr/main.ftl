@@ -5493,3 +5493,7 @@ privacy-status-invalid-recipient = Bu geçerli bir age1… anahtarı değil.
 privacy-status-too-long = Şifrelenmiş mesaj tek mesaja sığmayacak kadar uzun. Metni kısaltın.
 privacy-status-name-and-key = Bir ad ve age1… anahtarı girin.
 privacy-status-contacts-full = Kişi listesi dolu.
+privacy-auto-encrypt-on-tooltip = Bu sohbetteki tüm mesajlar şifreleniyor. Düz göndermeye dönmek için tıkla.
+privacy-auto-encrypt-off-tooltip = Bu sohbetteki tüm mesajları şifrele
+privacy-auto-encrypt-switch = Buraya gönderilen her mesajı şifrele
+privacy-auto-encrypt-switch-description = Mesaj kutusundaki kilit, sen kapatana kadar açık kalır: mesaj gönderilirken şifrelenir.

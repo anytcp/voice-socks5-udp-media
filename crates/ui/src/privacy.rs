@@ -180,25 +180,71 @@ impl Privacy {
 		&self.state
 	}
 
-	/// The lock button in the composer row: opens the encrypt dialog for the open chat.
-	pub fn composer_button(
-		&mut self,
-		ui: &mut egui::Ui,
-		channel: model::Id,
-		draft: &str,
-		can_send: bool,
-	) {
-		let ready = can_send && !draft.trim().is_empty();
-		let label = i18n::translate("privacy-encrypt-send-tooltip");
+	/// Whether every message sent in `channel` is encrypted without asking.
+	pub fn auto_encrypts(&self, channel: model::Id) -> bool {
+		self.state.auto_encrypts(channel.0)
+	}
+
+	/// The lock in the composer row. On a chat with a bound contact it is a switch: on encrypts
+	/// every message sent there, off returns to plain sends. Without one the picker opens first,
+	/// because there is nothing to encrypt to yet; a right click always opens it.
+	pub fn composer_button(&mut self, ui: &mut egui::Ui, channel: model::Id, can_send: bool) {
+		let active = self.auto_encrypts(channel);
+		let label = i18n::translate(if active {
+			"privacy-auto-encrypt-on-tooltip"
+		} else {
+			"privacy-auto-encrypt-off-tooltip"
+		});
 		let response = ui
-			.add_enabled_ui(ready, |ui| {
-				icons::button(ui, icons::Icon::Lock, 28.0, &label)
+			.add_enabled_ui(can_send, |ui| {
+				icons::toggle(ui, icons::Icon::Lock, 28.0, active, &label)
 			})
 			.inner;
 		if response.clicked() {
+			self.toggle_auto(channel);
+		} else if response.secondary_clicked() {
 			self.dialog_channel = Some(channel);
 			self.status.clear();
 		}
+	}
+
+	/// Switches automatic encryption for `channel`, asking for contacts first when it is on its
+	/// way on and the chat has none bound.
+	fn toggle_auto(&mut self, channel: model::Id) {
+		if self.auto_encrypts(channel) {
+			self.state.set_auto(channel.0, false);
+			self.status.clear();
+			self.state_changed = true;
+			return;
+		}
+		if self.state.recipients(channel.0).is_empty() {
+			self.dialog_channel = Some(channel);
+			self.status = i18n::translate("privacy-status-no-recipients");
+			return;
+		}
+		self.state.set_auto(channel.0, true);
+		self.status.clear();
+		self.state_changed = true;
+	}
+
+	/// Encrypts the outgoing draft of `channel` when the chat is in automatic mode. Returns
+	/// `false` with a status set when encryption was due but failed, so the caller never sends
+	/// the plaintext instead. An empty draft, a message that is already armoured, and a chat
+	/// without automatic encryption pass through.
+	pub fn seal_outgoing(&mut self, state: &mut State, channel: model::Id) -> bool {
+		if !self.auto_encrypts(channel) {
+			return true;
+		}
+		let draft = state.drafts.get(&channel).map_or("", String::as_str);
+		if draft.trim().is_empty() || age::contains_armor(draft) {
+			return true;
+		}
+		self.encrypt_draft(state, channel)
+	}
+
+	/// The last status line, for a toast when an outgoing message could not be encrypted.
+	pub fn status(&self) -> String {
+		self.status.clone()
 	}
 
 	/// The encrypt dialog for `self.dialog_channel`. Returns the channel whose draft was
@@ -216,12 +262,25 @@ impl Privacy {
 		let mut close = false;
 		let mut toggle: Option<String> = None;
 		let mut add = false;
+		let mut auto_toggle: Option<bool> = None;
 		let response = dialog::Dialog::new(("privacy-encrypt", channel.0), title)
 			.subtitle(subtitle)
 			.icon(icons::Icon::Lock)
 			.width(480.0)
 			.show(ctx, |d| {
 				d.scroll(200.0, |ui| {
+					let mut auto = self.state.auto_encrypts(channel.0);
+					if design::switch(
+						ui,
+						"privacy-auto-encrypt-switch",
+						Some("privacy-auto-encrypt-switch-description"),
+						&mut auto,
+					)
+					.changed()
+					{
+						auto_toggle = Some(auto);
+					}
+					ui.add_space(8.0);
 					ui.label(design::eyebrow(
 						ui,
 						i18n::translate("privacy-encrypt-dialog-contacts"),
@@ -300,6 +359,12 @@ impl Privacy {
 					self.state_changed = true;
 				}
 				if add && self.add_contact() {
+					self.state_changed = true;
+				}
+				if let Some(on) = auto_toggle {
+					if on && !self.state.set_auto(channel.0, on) {
+						self.status = i18n::translate("privacy-status-no-recipients");
+					}
 					self.state_changed = true;
 				}
 				if send && self.encrypt_draft(state, channel) {
@@ -640,8 +705,58 @@ fn platform_label(platform: Platform) -> String {
 mod tests {
 	use super::*;
 
+	/// The identity and the decryption switch are process-wide, so these tests take turns.
+	static SERIAL: Mutex<()> = Mutex::new(());
+
+	/// A chat with the lock on encrypts the draft before it is sent; a chat without it leaves
+	/// the text alone, and a failure leaves nothing to send in plaintext by accident.
+	#[test]
+	fn automatic_mode_encrypts_outgoing_text_and_never_leaves_it_plain() {
+		let _guard = SERIAL.lock().unwrap_or_else(|error| error.into_inner());
+		let identity = age::Identity::generate().unwrap();
+		let mut state = State::default();
+		let channel = model::Id(5);
+		let mut privacy = Privacy::default();
+		let mut age_state = AgeState::default();
+		age_state.secret = Some(identity.encoded());
+		age_state.set_contact("bob", &identity.recipient().encoded());
+		age_state.bind(channel.0, "bob");
+		age_state.set_auto(channel.0, true);
+		privacy.adopt(model::Id(1), age_state, DeviceProfile::default(), true);
+		state.drafts.insert(channel, "hello bob".into());
+		assert!(privacy.seal_outgoing(&mut state, channel));
+		let sealed = state.drafts.get(&channel).cloned().unwrap();
+		assert!(age::contains_armor(&sealed));
+		assert_eq!(decrypt_armored(&sealed).as_deref(), Some("hello bob"));
+		// Sealing again is a no-op: an armoured draft is not encrypted twice.
+		assert!(privacy.seal_outgoing(&mut state, channel));
+		assert_eq!(state.drafts.get(&channel).cloned().unwrap(), sealed);
+		// Without automatic mode the draft is sent as typed.
+		privacy.state.set_auto(channel.0, false);
+		state.drafts.insert(channel, "plain text".into());
+		assert!(privacy.seal_outgoing(&mut state, channel));
+		assert_eq!(
+			state.drafts.get(&channel).map(String::as_str),
+			Some("plain text")
+		);
+		// With the mode on but a contact whose key no longer parses, sealing fails and the
+		// draft stays as typed for the caller to refuse rather than send.
+		privacy.state.set_auto(channel.0, true);
+		privacy.state.set_contact("bob", "age1broken");
+		state.drafts.insert(channel, "still plain".into());
+		assert!(!privacy.seal_outgoing(&mut state, channel));
+		assert_eq!(
+			state.drafts.get(&channel).map(String::as_str),
+			Some("still plain")
+		);
+		assert!(!privacy.status().is_empty());
+		// A chat left without contacts cannot be put into automatic mode at all.
+		privacy.state.remove_contact("bob");
+		assert!(!privacy.state.set_auto(channel.0, true));
+	}
 	#[test]
 	fn armored_messages_round_trip_through_the_display_hook() {
+		let _guard = SERIAL.lock().unwrap_or_else(|error| error.into_inner());
 		let identity = age::Identity::generate().unwrap();
 		set_identity(Some(&identity.encoded()));
 		set_auto_decrypt(true);

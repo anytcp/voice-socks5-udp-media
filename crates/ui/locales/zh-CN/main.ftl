@@ -5524,3 +5524,7 @@ privacy-status-invalid-recipient = 这不是有效的 age1… 密钥。
 privacy-status-too-long = 加密后的内容超过单条消息长度，请缩短文本。
 privacy-status-name-and-key = 请输入名称和 age1… 密钥。
 privacy-status-contacts-full = 联系人列表已满。
+privacy-auto-encrypt-on-tooltip = 此聊天中的所有消息都会加密。点击可恢复明文发送。
+privacy-auto-encrypt-off-tooltip = 加密此聊天中的所有消息
+privacy-auto-encrypt-switch = 加密在此发送的每条消息
+privacy-auto-encrypt-switch-description = 消息框上的锁会一直亮着，直到你关闭它：发送时自动加密。

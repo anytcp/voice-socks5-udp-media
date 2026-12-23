@@ -11,10 +11,13 @@ HKDF-SHA-256, ChaCha20-Poly1305, 64 KiB STREAM chunks and the strict PEM armour
 - `crates/age` holds the format: `Identity` (`AGE-SECRET-KEY-1…`), `Recipient` (`age1…`),
   `encrypt`, `decrypt`, `armor`, `dearmor`, plus bech32. It is bounded: one MiB per file, 20
   recipients, 64-column stanza bodies. It is the only place that does cryptography.
-- The composer's lock button opens a dialog that picks the contacts bound to the open chat and
-  replaces the draft with an armoured block, which is then sent as an ordinary message. The
-  account's own recipient is added to the recipients, so the sender can read back what they
-  sent; Chat only ever carries ciphertext.
+- The lock in the composer is a per-chat switch. Off, Enter sends plain text. On, the chat is in
+  automatic mode: `submit_composer` seals the draft before sending it, so nothing leaves as
+  plaintext, and a failure stops the send instead of falling back. Turning it on needs a contact
+  bound to the chat; without one the picker opens first, and a right click always opens it.
+- The picker dialog binds contacts to the open chat and encrypts the current draft once
+  ("Encrypt and send"). The account's own recipient is added to the recipients, so the sender can
+  read back what they sent; Chat only ever carries ciphertext.
 - Incoming blocks are decrypted as they are displayed (message body, reply preview and thread
   preview) when the account's identity opens them, and left as they arrived otherwise. The
   plaintext cache is bounded to 512 entries and dropped when the identity changes.
@@ -27,7 +30,7 @@ Account-scoped, in the local SQLite store (schema 30):
 
 | Table | Row | Bound |
 |---|---|---|
-| `age_states` | the account's `AGE-SECRET-KEY-1…`, named contacts (`age1…`) and chat → contact bindings | 16 KiB, 64 contacts, 512 chats, 16 contacts per chat |
+| `age_states` | the account's `AGE-SECRET-KEY-1…`, named contacts (`age1…`), chat → contact bindings and the chats whose messages are always encrypted | 16 KiB, 64 contacts, 512 chats, 16 contacts per chat |
 | `device_profiles` | platform preset, reported locale and timezone | 2 KiB |
 
 `forget_account` removes both. The private key never leaves the local store and the process; it
@@ -42,6 +45,8 @@ addressed in: the recipient list of a message is only discoverable by trying key
   what fits under the account's message limit (about 1.4 KiB of text per message at 2000
   characters).
 - Nothing here authenticates the peer beyond the key the owner typed into the contact list.
+- Automatic mode covers text. Attachments and stickers are sent as they are; an attachment-only
+  message carries no text to encrypt.
 
 ## Per-account reported device identity (December 23, 2026)
 
