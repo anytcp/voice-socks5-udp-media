@@ -86,6 +86,13 @@ impl Desktop {
 		self.state.auth = AuthState::Authenticating;
 		self.state.status = "Connecting to Discord…";
 		self.state.failure_detail = None;
+		// The account's identity and reported device profile must be in place before the
+		// session's first request leaves, so the account is not seen as this host or as the
+		// account that was open before it.
+		self.messaging.reset_privacy();
+		if let Some(account) = known.or(hint) {
+			self.load_privacy(account);
+		}
 		let secret = Arc::new(secret);
 		self.pending_save = save.then(|| secret.clone());
 		self.pending_account_save = Some(secret.clone());
@@ -101,6 +108,25 @@ impl Desktop {
 		if let Some(account) = hint {
 			self.queue_cache_for(account, cache::Operation::LoadStartup);
 		}
+	}
+	/// Reads the account's age identity, contacts and reported device profile and applies them.
+	/// A missing row starts from defaults; an unreadable one is reported by the Privacy page.
+	pub(super) fn load_privacy(&mut self, account: model::Id) {
+		if self.state.demo || self.fixture_only {
+			return;
+		}
+		// Each account keeps its own device cookies and installation ID, so two accounts on
+		// one machine are not one device to Discord.
+		discord_api::device::activate(Some(account));
+		let (age, profile) = match local_store::LocalStore::open_default() {
+			Ok(store) => (
+				store.age_state(account).unwrap_or_default(),
+				store.device_profile(account).unwrap_or_default(),
+			),
+			Err(_) => Default::default(),
+		};
+		let decrypt = self.messaging.age_decrypt_incoming();
+		self.messaging.adopt_privacy(account, age, profile, decrypt);
 	}
 	/// Shows the account's last known navigation while the Gateway connects. Writable
 	/// account data (drafts, GIF favorites, saved login) still waits for the live READY.
@@ -207,6 +233,9 @@ impl Desktop {
 				self.cache_status = "Could not queue local account data removal";
 			}
 		}
+		// The next account gets its own device file; the shared one is what a signed-out
+		// client reports.
+		discord_api::device::activate(None);
 		self.messaging.clear();
 		if intent.forgets() {
 			self.messaging

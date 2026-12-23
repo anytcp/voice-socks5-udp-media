@@ -414,16 +414,17 @@ fn fingerprint_headers() -> Result<wreq::header::HeaderMap, Failure> {
 	);
 	headers.insert(
 		"x-discord-locale",
-		HeaderValue::from_static(client_core::fingerprint::discord_locale()),
+		HeaderValue::from_str(&client_core::fingerprint::discord_locale())
+			.map_err(|_| Failure::Network)?,
 	);
 	headers.insert(
 		"x-discord-timezone",
-		HeaderValue::from_str(client_core::fingerprint::timezone())
+		HeaderValue::from_str(&client_core::fingerprint::timezone())
 			.map_err(|_| Failure::Network)?,
 	);
 	headers.insert(
 		wreq::header::ACCEPT_LANGUAGE,
-		HeaderValue::from_str(client_core::fingerprint::accept_language())
+		HeaderValue::from_str(&client_core::fingerprint::accept_language())
 			.map_err(|_| Failure::Network)?,
 	);
 	headers.insert(

@@ -98,6 +98,7 @@ impl Settings {
 			network_bypass: ui.network_bypass.clone(),
 			grouped_plugins: ui.extensions.grouped().iter().cloned().collect(),
 			plugin_bar_left: ui.extensions.bar_left,
+			age_decrypt_incoming: ui.age_decrypt_incoming(),
 		};
 		if value != self.current {
 			self.state.touched = true;
@@ -121,6 +122,7 @@ impl Settings {
 		ui.text_sizes = value.text_sizes;
 		ui.hide_nitro_emojis = value.hide_nitro_emojis;
 		ui.convert_emoticons = value.convert_emoticons;
+		ui.set_age_decrypt_incoming(value.age_decrypt_incoming);
 		ui.hide_blocked_messages = value.hide_blocked_messages;
 		ui.hide_ignored_messages = value.hide_ignored_messages;
 		ui.hide_chat_server_tags = value.hide_chat_server_tags;

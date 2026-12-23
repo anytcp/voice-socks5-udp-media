@@ -26,6 +26,8 @@ enum Page {
 	Appearance,
 	Chat,
 	MessagingPermissions,
+	/// age message encryption, contacts and the per-account device profile.
+	Privacy,
 	Notifications,
 	/// Discord's Registered Games: activity sharing, the current game and Added Games.
 	Activity,
@@ -40,10 +42,11 @@ enum Page {
 }
 impl Page {
 	/// Every page in sidebar order; the narrow-window page picker lists them the same way.
-	const ALL: [Self; 16] = [
+	const ALL: [Self; 17] = [
 		Self::Account,
 		Self::Profile,
 		Self::MessagingPermissions,
+		Self::Privacy,
 		Self::Storage,
 		Self::Appearance,
 		Self::Chat,
@@ -67,6 +70,7 @@ impl Page {
 				Self::Account,
 				Self::Profile,
 				Self::MessagingPermissions,
+				Self::Privacy,
 				Self::Storage,
 			],
 		),
@@ -109,6 +113,7 @@ impl Page {
 			Self::Appearance => "page-appearance",
 			Self::Chat => "page-chat",
 			Self::MessagingPermissions => "page-messaging-permissions",
+			Self::Privacy => "page-privacy",
 			Self::Notifications => "page-notifications",
 			Self::Activity => "page-registered-games",
 			Self::Voice => "page-voice",
@@ -132,6 +137,7 @@ impl Page {
 			Self::Appearance => "description-appearance",
 			Self::Chat => "description-chat",
 			Self::MessagingPermissions => "description-messaging-permissions",
+			Self::Privacy => "description-privacy",
 			Self::Notifications => "description-notifications",
 			Self::Activity => "description-registered-games",
 			Self::Voice => "description-voice",
@@ -163,6 +169,9 @@ impl Page {
 			}
 			Self::MessagingPermissions => {
 				"messaging permissions spam filters direct messages dm friend requests personalized connected games"
+			}
+			Self::Privacy => {
+				"privacy encryption encrypted age key keys identity contacts fingerprint fingerprinting anti-fingerprinting device profile platform locale timezone device"
 			}
 			Self::Notifications => {
 				"notifications desktop system alerts overview sounds badges message ring idle away afk timeout lock locked phone mobile push"
@@ -577,6 +586,7 @@ impl MessagingUi {
 									Page::MessagingPermissions => {
 										self.messaging_permissions_settings(ui, state, commands)
 									}
+									Page::Privacy => self.privacy.settings_page(ui),
 									Page::Notifications => {
 										self.notification_settings(ui, state.demo)
 									}

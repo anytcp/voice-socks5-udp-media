@@ -9,6 +9,7 @@ default = []
 demo = []
 
 [dependencies]
+age.workspace = true
 diagnostics.workspace = true
 extensions.workspace = true
 egui = { workspace = true, features = ["bytemuck"] }

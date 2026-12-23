@@ -123,25 +123,33 @@ fn identity() -> &'static Identity {
 	})
 }
 
-/// The OS locale as a BCP 47 tag; super-properties `system_locale`.
-pub fn system_locale() -> &'static str {
-	&identity().locale
+/// The OS locale as a BCP 47 tag; super-properties `system_locale`. An active device profile
+/// reports its own locale instead.
+pub fn system_locale() -> String {
+	super::profile::locale().unwrap_or_else(|| identity().locale.clone())
 }
 
-/// `Accept-Language` for REST and the WebSocket upgrade: the OS language preferences.
-pub fn accept_language() -> &'static str {
-	&identity().accept_language
+/// `Accept-Language` for REST and the WebSocket upgrade: the OS language preferences, or the
+/// single language of an active device profile.
+pub fn accept_language() -> String {
+	match super::profile::locale() {
+		Some(locale) => weighted(&[locale]),
+		None => identity().accept_language.clone(),
+	}
 }
 
 /// `X-Discord-Locale`: the documented Discord locale nearest to the OS locale. The web client
 /// sends its interface language here (unofficial), which defaults from the system language.
-pub fn discord_locale() -> &'static str {
-	identity().discord_locale
+pub fn discord_locale() -> String {
+	match super::profile::locale() {
+		Some(locale) => nearest_discord_locale(&locale).to_owned(),
+		None => identity().discord_locale.to_owned(),
+	}
 }
 
-/// `X-Discord-Timezone`: the OS IANA zone name.
-pub fn timezone() -> &'static str {
-	&identity().timezone
+/// `X-Discord-Timezone`: the OS IANA zone name, or the active device profile's zone.
+pub fn timezone() -> String {
+	super::profile::timezone().unwrap_or_else(|| identity().timezone.clone())
 }
 
 #[cfg(test)]

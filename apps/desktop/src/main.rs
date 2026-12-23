@@ -5758,6 +5758,11 @@ impl Desktop {
 						"Could not save channel preferences."
 					};
 				}
+				cache::Outcome::PrivacySaved(result) => {
+					if result.is_err() && !self.cache_error {
+						self.cache_status = "Could not save the encryption settings.";
+					}
+				}
 				cache::Outcome::GifFavorites(favorites) => {
 					self.state.restore_gif_favorites(favorites);
 				}
@@ -6098,6 +6103,14 @@ impl Desktop {
 				self.forget_cached_account();
 			}
 			self.state.apply(event);
+			// READY names the account; if the token carried no hint, its identity and reported
+			// device profile are applied here, before the next request leaves.
+			if let Some(user) = &self.state.user
+				&& self.messaging.privacy_account() != Some(user.id)
+			{
+				let account = user.id;
+				self.load_privacy(account);
+			}
 			if let Some(message) = takeover_notice {
 				self.messaging
 					.toasts
@@ -8248,6 +8261,25 @@ impl eframe::App for Desktop {
 					} else {
 						"Could not save channel preferences."
 					};
+			}
+		}
+		let (age_changed, profile_changed) = self.messaging.take_privacy_changes();
+		if !self.state.demo
+			&& !self.fixture_only
+			&& (age_changed || profile_changed)
+			&& let Some(user) = &self.state.user
+		{
+			let account = user.id;
+			if age_changed {
+				let state = self.messaging.privacy_state().clone();
+				self.queue_cache_for(account, cache::Operation::SaveAgeState(Box::new(state)));
+			}
+			if profile_changed {
+				let profile = self.messaging.privacy_profile().clone();
+				self.queue_cache_for(
+					account,
+					cache::Operation::SaveDeviceProfile(Box::new(profile)),
+				);
 			}
 		}
 		if let Some(variant) = self.messaging.theme_variant_changed.take() {

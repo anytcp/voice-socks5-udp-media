@@ -1,6 +1,7 @@
 //! Account-isolated bounded SQLite cache. This is not Discord's authoritative state.
 mod account_presence;
 mod channel_preferences;
+mod privacy;
 use model::{Id, Message, ReadingPreferences, User};
 use rusqlite::{Connection, OptionalExtension, params};
 use std::{
@@ -11,10 +12,10 @@ use std::{
 
 const MAX_MEDIA_JSON: usize = 256 * 1024;
 const MAX_WINDOW_BYTES: usize = 4 * 1024 * 1024;
-const NATIVE_SCHEMA: u32 = 29;
+const NATIVE_SCHEMA: u32 = 30;
 /// Largest encoded startup snapshot kept per account.
 pub const MAX_STARTUP_BYTES: usize = 16 * 1024 * 1024;
-const READABLE_SCHEMA: u32 = 29;
+const READABLE_SCHEMA: u32 = 30;
 #[derive(serde::Deserialize)]
 struct CachedMentions(#[serde(deserialize_with = "model::deserialize_mentions")] Vec<User>);
 
@@ -183,6 +184,15 @@ pub struct AppPreferences {
 	pub grouped_plugins: Vec<String>,
 	/// Plugin composer bar buttons sit next to the attach button instead of GIF and emoji.
 	pub plugin_bar_left: bool,
+	/// Settings > Privacy: show the plaintext of age-encrypted messages while they are shown.
+	/// Older preferences deserialize with decryption on, as a chat that carries the owner's
+	/// armoured text expects to be readable.
+	#[serde(default = "default_true")]
+	pub age_decrypt_incoming: bool,
+}
+
+fn default_true() -> bool {
+	true
 }
 impl Default for AppPreferences {
 	fn default() -> Self {
@@ -239,6 +249,7 @@ impl Default for AppPreferences {
 			network_bypass: Default::default(),
 			grouped_plugins: Vec::new(),
 			plugin_bar_left: false,
+			age_decrypt_incoming: true,
 		}
 	}
 }
@@ -642,6 +653,14 @@ impl LocalStore {
             CREATE TABLE IF NOT EXISTS channel_preferences(
                 account TEXT PRIMARY KEY NOT NULL,
                 value TEXT NOT NULL CHECK(typeof(value)='text' AND length(CAST(value AS BLOB))<=8192)
+            );
+            CREATE TABLE IF NOT EXISTS age_states(
+                account TEXT PRIMARY KEY NOT NULL,
+                value TEXT NOT NULL CHECK(typeof(value)='text' AND length(CAST(value AS BLOB))<=16384)
+            );
+            CREATE TABLE IF NOT EXISTS device_profiles(
+                account TEXT PRIMARY KEY NOT NULL,
+                value TEXT NOT NULL CHECK(typeof(value)='text' AND length(CAST(value AS BLOB))<=2048)
             );
             CREATE TABLE IF NOT EXISTS account_presence(
                 account TEXT PRIMARY KEY NOT NULL,
@@ -1845,6 +1864,8 @@ impl LocalStore {
 			"gif_favorites",
 			"channel_preferences",
 			"account_presence",
+			"age_states",
+			"device_profiles",
 			"startup_snapshots",
 			"accounts",
 		] {

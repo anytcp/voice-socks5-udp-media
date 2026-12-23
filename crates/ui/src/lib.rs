@@ -88,6 +88,11 @@ mod notifications;
 mod pending;
 mod post_menu;
 mod preload;
+mod privacy;
+pub use privacy::{
+	display as age_display, set_auto_decrypt as set_age_auto_decrypt,
+	set_identity as set_age_identity,
+};
 mod profiles;
 mod rtl;
 mod slash_builtin;
@@ -397,6 +402,7 @@ pub struct MessagingUi {
 	channel_list_view: Option<(egui::Rect, f32)>,
 	channel_move: Option<(Id, client_core::channel_actions::Action)>,
 	search: search::SearchUi,
+	privacy: privacy::Privacy,
 	settings: settings::Settings,
 	server_settings: server_settings::Editor,
 	server_icon_sequence: u64,
@@ -1646,6 +1652,8 @@ impl MessagingUi {
 		self.avatars.accept(ctx, key, image);
 	}
 	pub fn clear(&mut self) {
+		// No account is active any more: every transport returns to the host's own identity.
+		client_core::fingerprint::set_device_profile(&Default::default());
 		// The native window must not stay in media fullscreen after the account is gone.
 		self.exit_voice_fullscreen();
 		self.timeline.video.exit_fullscreen();
@@ -1665,6 +1673,12 @@ impl MessagingUi {
 			tray_available: self.tray_available,
 			tray_status: self.tray_status,
 			// Device-level chat filters belong to the device, not to the account being cleared.
+			privacy: {
+				privacy::set_identity(None);
+				let mut privacy = privacy::Privacy::default();
+				privacy.set_decrypt_incoming(self.privacy.decrypt_incoming());
+				privacy
+			},
 			hide_blocked_messages: self.hide_blocked_messages,
 			hide_ignored_messages: self.hide_ignored_messages,
 			hide_chat_server_tags: self.hide_chat_server_tags,
@@ -1690,6 +1704,60 @@ impl MessagingUi {
 		};
 		self.timeline.video.fullscreen_request = video_fullscreen_request;
 	}
+	/// Takes the account's age identity, contacts and reported device profile from the store,
+	/// and raises the account's own device profile on every transport.
+	pub fn adopt_privacy(
+		&mut self,
+		account: model::Id,
+		state: model::privacy::AgeState,
+		profile: model::privacy::DeviceProfile,
+		decrypt_incoming: bool,
+	) {
+		client_core::fingerprint::set_device_profile(&profile);
+		self.privacy
+			.adopt(account, state, profile, decrypt_incoming);
+	}
+
+	/// The account whose encryption state and device profile are loaded.
+	pub fn privacy_account(&self) -> Option<model::Id> {
+		self.privacy.account()
+	}
+
+	/// Drops the account's encryption state and returns every transport to the host identity.
+	pub fn reset_privacy(&mut self) {
+		client_core::fingerprint::set_device_profile(&model::privacy::DeviceProfile::default());
+		self.privacy.reset();
+	}
+
+	pub fn privacy_loaded(&self) -> bool {
+		self.privacy.loaded
+	}
+
+	pub fn privacy_state(&self) -> &model::privacy::AgeState {
+		self.privacy.state()
+	}
+
+	pub fn privacy_profile(&self) -> &model::privacy::DeviceProfile {
+		&self.privacy.profile
+	}
+
+	/// Whether the session changed the account's encryption state or device profile and the
+	/// store still has to write it. Reading clears the flags.
+	pub fn take_privacy_changes(&mut self) -> (bool, bool) {
+		let changes = (self.privacy.state_changed, self.privacy.profile_changed);
+		self.privacy.state_changed = false;
+		self.privacy.profile_changed = false;
+		changes
+	}
+
+	pub fn age_decrypt_incoming(&self) -> bool {
+		self.privacy.decrypt_incoming()
+	}
+
+	pub fn set_age_decrypt_incoming(&mut self, on: bool) {
+		self.privacy.set_decrypt_incoming(on);
+	}
+
 	pub fn restore_channel_preferences(&mut self, preferences: model::ChannelPreferences) {
 		if !self.channel_preferences_changed && preferences.is_valid() {
 			self.channel_preferences = preferences;
@@ -4667,6 +4735,10 @@ impl MessagingUi {
                             })
                             .inner;
                         let send = enter || send_button.clicked();
+                        if !editing_here {
+                            let draft = state.drafts.get(&channel).map_or("", String::as_str).to_owned();
+                            self.privacy.composer_button(ui, channel, &draft, can_send);
+                        }
                         if count_before + 200 >= max_content {
                             ui.label(
                                 RichText::new(format!("{}", max_content.saturating_sub(count_before)))
@@ -5151,6 +5223,15 @@ impl MessagingUi {
                     ui.weak(crate::i18n::translate("lib-ime-updates-text-attaching-files-is-unavailable-here-remove-the-attachment-to-send"));
                 }
             });
+		if let Some(encrypted) = self.privacy.encrypt_dialog(ctx, state)
+			&& state
+				.drafts
+				.get(&encrypted)
+				.is_some_and(|draft| age::contains_armor(draft))
+		{
+			self.timeline.follow_latest(state);
+			self.submit_composer(state, ctx, commands);
+		}
 		if editing_here {
 			self.editing = if cancel_edit { None } else { editing };
 			if cancel_edit {

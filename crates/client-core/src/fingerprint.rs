@@ -47,10 +47,15 @@ pub fn adopt_build_number(page: &str) -> bool {
 const MACOS_NATIVE_BUILD_NUMBER: u64 = 98_981;
 mod locale;
 mod os;
+mod profile;
 pub use locale::{accept_language, discord_locale, system_locale, timezone};
+pub use profile::{activate as set_device_profile, active_platform};
 /// Stable host versions from Discord's platform update manifests on 2026-11-19.
 /// Keep the platform mapping explicit: a macOS host version is not a Linux/Windows one.
 fn desktop_version() -> &'static str {
+	if let Some(version) = profile::with_preset(|preset| preset.desktop_version) {
+		return version;
+	}
 	match std::env::consts::OS {
 		"windows" => "1.0.9269",
 		"macos" => "0.0.423",
@@ -65,6 +70,9 @@ const WEBKIT: bool = !cfg!(windows);
 
 /// Discord's spelling of the host operating system.
 pub fn os_name() -> &'static str {
+	if let Some(name) = profile::with_preset(|preset| preset.os_name) {
+		return name;
+	}
 	match std::env::consts::OS {
 		"macos" => "Mac OS X",
 		"windows" => "Windows",
@@ -74,6 +82,9 @@ pub fn os_name() -> &'static str {
 
 /// Platform token used inside the user agent string.
 fn platform_token() -> &'static str {
+	if let Some(token) = profile::with_preset(|preset| preset.platform_token) {
+		return token;
+	}
 	match std::env::consts::OS {
 		"macos" => "Macintosh; Intel Mac OS X 10_15_7",
 		"windows" => "Windows NT 10.0; Win64; x64",
@@ -102,7 +113,8 @@ pub fn user_agent() -> String {
 
 /// Identity for the actual embedded verification engine, independent of REST.
 pub fn verification_user_agent() -> String {
-	if WEBKIT {
+	let webkit = profile::with_preset(|preset| preset.webkit).unwrap_or(WEBKIT);
+	if webkit {
 		format!(
 			"Mozilla/5.0 ({}) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/{SAFARI_VERSION} Safari/605.1.15",
 			platform_token()
@@ -122,11 +134,12 @@ pub use transport::{client_builder, discord_request, emulation, websocket};
 
 /// Chromium client hints paired with the desktop transport baseline.
 pub fn client_hints() -> Option<[(&'static str, String); 3]> {
-	let platform = match std::env::consts::OS {
-		"macos" => "macOS",
-		"windows" => "Windows",
-		_ => "Linux",
-	};
+	let platform =
+		profile::with_preset(|preset| preset.platform_hint).unwrap_or(match std::env::consts::OS {
+			"macos" => "macOS",
+			"windows" => "Windows",
+			_ => "Linux",
+		});
 	Some([
 		(
 			"sec-ch-ua",
@@ -269,28 +282,54 @@ pub fn heartbeat_session() -> Option<(String, u64)> {
 /// The desktop client's own fields, in its order (observed in recorded 0.0.423 sessions).
 /// The web client's device and referrer fields are not part of it.
 fn fields() -> Vec<(&'static str, String)> {
+	// An active device profile replaces the host's OS version, architecture and Linux desktop
+	// fields with the preset's, so the payload never mixes two platforms.
+	let preset = profile::with_preset(|preset| {
+		(
+			preset.os_version,
+			preset.os_sdk,
+			preset.build_revision,
+			preset.arch,
+		)
+	});
 	let os = &*os::OS;
+	let (os_version, sdk, build_revision, arch): (String, Option<String>, Option<String>, String) =
+		match preset {
+			Some((version, sdk, revision, arch)) => (
+				version.to_owned(),
+				sdk.map(str::to_owned),
+				revision.map(str::to_owned),
+				arch.to_owned(),
+			),
+			None => (
+				os.version.clone(),
+				os.sdk.clone(),
+				os.build_revision.clone(),
+				os::arch().to_owned(),
+			),
+		};
+	let linux = preset.is_none().then_some(()).and(os.linux.as_ref());
 	let mut fields: Vec<(&str, String)> = vec![
 		("os", json(os_name())),
 		("browser", json(browser())),
 		("release_channel", json("stable")),
 		("client_version", json(desktop_version())),
-		("os_version", json(&os.version)),
+		("os_version", json(&os_version)),
 		("os_version_is_release", "true".into()),
 	];
-	if let Some(sdk) = &os.sdk {
+	if let Some(sdk) = &sdk {
 		fields.push(("os_sdk_version", json(sdk)));
 	}
 	fields.extend([
-		("os_arch", json(os::arch())),
-		("app_arch", json(os::arch())),
-		("system_locale", json(system_locale())),
+		("os_arch", json(&arch)),
+		("app_arch", json(&arch)),
+		("system_locale", json(&system_locale())),
 		("has_client_mods", "false".into()),
 		("client_launch_id", json(launch_id())),
 		("browser_user_agent", json(&user_agent())),
 		("browser_version", json(&browser_version())),
 	]);
-	if let Some(linux) = &os.linux {
+	if let Some(linux) = linux {
 		fields.push(("window_manager", json(&linux.window_manager)));
 		if let Some(distro) = &linux.distro {
 			fields.push(("distro", json(distro)));
@@ -298,11 +337,11 @@ fn fields() -> Vec<(&'static str, String)> {
 		fields.push(("runtime_environment", json(linux.runtime_environment)));
 		fields.push(("display_server", json(&linux.display_server)));
 	}
-	if let Some(revision) = &os.build_revision {
+	if let Some(revision) = &build_revision {
 		fields.push(("os_build_revision", json(revision)));
 	}
 	fields.push(("client_build_number", client_build_number().to_string()));
-	if cfg!(target_os = "macos") {
+	if cfg!(target_os = "macos") || active_platform() == Some(model::privacy::Platform::Macos15) {
 		fields.push(("native_build_number", MACOS_NATIVE_BUILD_NUMBER.to_string()));
 	}
 	fields.push(("client_event_source", "null".into()));
@@ -358,6 +397,13 @@ static INSTALLATION: std::sync::RwLock<Option<String>> = std::sync::RwLock::new(
 /// metadata). Serein never makes one up; without one, both are left out.
 pub fn installation_id() -> Option<String> {
 	INSTALLATION.read().ok()?.clone()
+}
+
+/// Forgets the installation ID, as when an account's device file has none yet.
+pub fn clear_installation_id() {
+	if let Ok(mut slot) = INSTALLATION.write() {
+		*slot = None;
+	}
 }
 
 /// Keeps `id` as this device's installation ID when it is a plausible header value.
@@ -458,6 +504,34 @@ mod tests {
 		// An older page answered later does not move the identity back.
 		assert!(adopt_build_number(&page(&format!("\"{}\"", before + 1))));
 		assert_eq!(client_build_number(), newer);
+	}
+	/// An active profile replaces the host's platform fields in the payload Discord receives
+	/// and leaves the host's own identity intact once cleared.
+	#[test]
+	fn active_profile_replaces_the_reported_platform_fields() {
+		let host = properties();
+		set_device_profile(&model::privacy::DeviceProfile {
+			platform: model::privacy::Platform::Windows11,
+			locale: "en-GB".into(),
+			timezone: "Europe/Berlin".into(),
+		});
+		let spoofed = properties();
+		assert!(spoofed.contains(r#""os":"Windows""#), "{spoofed}");
+		assert!(
+			spoofed.contains(r#""os_version":"10.0.22631""#),
+			"{spoofed}"
+		);
+		assert!(spoofed.contains(r#""os_arch":"x64""#), "{spoofed}");
+		assert!(spoofed.contains(r#""system_locale":"en-GB""#), "{spoofed}");
+		assert!(spoofed.contains("Windows NT 10.0; Win64; x64"), "{spoofed}");
+		assert!(!spoofed.contains("window_manager"), "{spoofed}");
+		assert!(!spoofed.contains("//sys/kernel"), "{spoofed}");
+		assert_eq!(discord_locale(), "en-GB");
+		assert_eq!(timezone(), "Europe/Berlin");
+		assert!(identify_properties().contains(r#""os_sdk_version":"22631""#));
+		set_device_profile(&model::privacy::DeviceProfile::default());
+		assert_eq!(properties(), host);
+		assert_eq!(active_platform(), None);
 	}
 	#[test]
 	fn base64_padding() {

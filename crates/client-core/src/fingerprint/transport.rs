@@ -4,10 +4,16 @@
 /// Chromium profile paired with the desktop user agent baseline.
 fn profile() -> (wreq_util::Profile, wreq_util::Platform) {
 	use wreq_util::{Platform, Profile};
-	let platform = match std::env::consts::OS {
-		"macos" => Platform::MacOS,
-		"windows" => Platform::Windows,
-		_ => Platform::Linux,
+	// The handshake follows an active device profile, so a Windows platform token is not
+	// paired with this host's Linux ClientHello.
+	let platform = match super::profile::with_preset(|preset| preset.tls_platform) {
+		Some(super::profile::TlsPlatform::Windows) => Platform::Windows,
+		Some(super::profile::TlsPlatform::MacOs) => Platform::MacOS,
+		None => match std::env::consts::OS {
+			"macos" => Platform::MacOS,
+			"windows" => Platform::Windows,
+			_ => Platform::Linux,
+		},
 	};
 	let profile = Profile::Chrome152;
 	(profile, platform)

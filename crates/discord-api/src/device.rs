@@ -48,6 +48,10 @@ struct Saved {
 #[derive(Default)]
 struct State {
 	file: Option<PathBuf>,
+	/// The file named to [`keep_in`], from which per-account files are derived.
+	base: Option<PathBuf>,
+	/// The account whose device file is loaded; `None` is the shared file.
+	account: Option<String>,
 	/// Oldest first; a cookie whose value changes counts as new, as in Chromium.
 	cookies: Vec<Cookie>,
 	/// The persistent cookies as the file last held them.
@@ -71,19 +75,31 @@ pub(crate) struct Device {
 /// Loads the device saved in `file` and saves it there from now on. A missing, oversized
 /// or unreadable file starts a new device.
 pub fn keep_in(file: PathBuf) {
-	let saved = std::fs::metadata(&file)
+	let mut state = match store().state.lock() {
+		Ok(state) => state,
+		Err(_) => return,
+	};
+	state.base = Some(file.clone());
+	state.account = None;
+	load_into(&mut state, &file);
+}
+
+/// Reads one device file into `state` and reports its installation ID to the fingerprint.
+/// A missing, oversized or unreadable file starts a new device with no installation ID.
+fn load_into(state: &mut State, file: &Path) {
+	let saved = std::fs::metadata(file)
 		.ok()
 		.filter(|meta| meta.len() <= MAX_FILE_BYTES)
-		.and_then(|_| std::fs::read(&file).ok())
+		.and_then(|_| std::fs::read(file).ok())
 		.and_then(|bytes| serde_json::from_slice::<Saved>(&bytes).ok())
 		.unwrap_or_default();
-	if let Some(installation) = &saved.installation {
-		client_core::fingerprint::set_installation_id(installation);
+	match &saved.installation {
+		Some(installation) => {
+			client_core::fingerprint::set_installation_id(installation);
+		}
+		None => client_core::fingerprint::clear_installation_id(),
 	}
 	let now = unix_now();
-	let Ok(mut state) = store().state.lock() else {
-		return;
-	};
 	state.cookies = saved
 		.cookies
 		.into_iter()
@@ -91,7 +107,52 @@ pub fn keep_in(file: PathBuf) {
 		.take(MAX_COOKIES)
 		.collect();
 	state.saved = state.cookies.clone();
-	state.file = Some(file);
+	state.file = Some(file.to_path_buf());
+}
+
+/// The file a device belongs in: the base file for the shared device, or a sibling named after
+/// the account. Accounts on one machine then keep separate `__dcfduid`/`__sdcfduid` cookies and
+/// installation IDs, so Discord cannot tie them to one device.
+fn device_file(base: &Path, account: Option<&str>) -> PathBuf {
+	let Some(account) = account else {
+		return base.to_path_buf();
+	};
+	let stem = base
+		.file_stem()
+		.and_then(|stem| stem.to_str())
+		.unwrap_or("discord-device");
+	let extension = base.extension().and_then(|extension| extension.to_str());
+	let name = match extension {
+		Some(extension) => format!("{stem}-{account}.{extension}"),
+		None => format!("{stem}-{account}"),
+	};
+	base.with_file_name(name)
+}
+
+/// Makes `account`'s device the active one. The previous device is written to its own file
+/// first, and the new one starts empty when no file exists yet. `None` returns to the shared
+/// device, which is what a signed-out client reports.
+pub fn activate(account: Option<model::Id>) {
+	let key = account.map(|account| account.0.to_string());
+	{
+		let Ok(state) = store().state.lock() else {
+			return;
+		};
+		// Nothing named to keep devices in, or already on that account.
+		if state.base.is_none() || state.account == key {
+			return;
+		}
+	}
+	store().save();
+	let Ok(mut state) = store().state.lock() else {
+		return;
+	};
+	let Some(base) = state.base.clone() else {
+		return;
+	};
+	let file = device_file(&base, key.as_deref());
+	state.account = key;
+	load_into(&mut state, &file);
 }
 
 /// Keeps the installation ID Discord issued and saves it with the device.

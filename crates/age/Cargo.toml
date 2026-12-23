@@ -1,0 +1,18 @@
+[package]
+name = "age"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "The age file format (v1, X25519 recipients) with strict ASCII armor, for chat messages."
+
+[dependencies]
+chacha20poly1305 = "0.10"
+hkdf = "0.12"
+hmac = "0.12"
+sha2 = "0.10"
+x25519-dalek = { version = "2", default-features = false }
+zeroize = { workspace = true, features = ["derive"] }
+getrandom.workspace = true
+
+[lints]
+workspace = true

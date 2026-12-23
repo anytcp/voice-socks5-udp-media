@@ -70,6 +70,8 @@ pub enum Operation {
 	SaveGifFavorites(Vec<model::Gif>),
 	LoadChannelPreferences,
 	SaveChannelPreferences(model::ChannelPreferences),
+	SaveAgeState(Box<model::privacy::AgeState>),
+	SaveDeviceProfile(Box<model::privacy::DeviceProfile>),
 	LoadAccountPresences,
 	SaveAccountPresence(model::OwnPresence),
 	LoadAccounts,
@@ -124,6 +126,7 @@ pub enum Outcome {
 	GifFavorites(Vec<model::Gif>),
 	ChannelPreferences(Result<model::ChannelPreferences, StoreError>),
 	ChannelPreferencesSaved(Result<(), StoreError>),
+	PrivacySaved(Result<(), StoreError>),
 	AccountPresences(Result<std::collections::BTreeMap<model::Id, model::OwnPresence>, StoreError>),
 	AccountPresenceSaved(Result<(), StoreError>),
 	/// The whole switcher roster, plus any accounts pruned to keep it bounded. Pruning is
@@ -442,6 +445,18 @@ fn execute(
 				Err(error) => Err(*error),
 			});
 		}
+		Operation::SaveAgeState(value) => {
+			return Outcome::PrivacySaved(match store {
+				Ok(store) => store.save_age_state(account, value),
+				Err(error) => Err(*error),
+			});
+		}
+		Operation::SaveDeviceProfile(value) => {
+			return Outcome::PrivacySaved(match store {
+				Ok(store) => store.save_device_profile(account, value),
+				Err(error) => Err(*error),
+			});
+		}
 		Operation::SaveChannelPreferences(value) => {
 			return Outcome::ChannelPreferencesSaved(match store {
 				Ok(store) => store.save_channel_preferences(account, value),
@@ -613,6 +628,8 @@ fn execute(
 		| Operation::SetAccountToken { .. }
 		| Operation::LoadChannelPreferences
 		| Operation::SaveChannelPreferences(_)
+		| Operation::SaveAgeState(_)
+		| Operation::SaveDeviceProfile(_)
 		| Operation::SaveAppPreferences(_)
 		| Operation::LoadReadingPreferences
 		| Operation::SaveReadingPreferences(_)
@@ -634,6 +651,8 @@ fn execute(
 			| Operation::SetAccountToken { .. }
 			| Operation::LoadChannelPreferences
 			| Operation::SaveChannelPreferences(_)
+			| Operation::SaveAgeState(_)
+			| Operation::SaveDeviceProfile(_)
 			| Operation::SaveAppPreferences(_)
 			| Operation::LoadReadingPreferences
 			| Operation::SaveReadingPreferences(_)
